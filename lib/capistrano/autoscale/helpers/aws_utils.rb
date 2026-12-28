@@ -158,6 +158,10 @@ module Capistrano
         key_name = launch_template_single_version.launch_template_data.key_name
         tag_specs = launch_template_single_version.launch_template_data.tag_specifications.map { |ts| ts.to_h }
         user_data = launch_template_single_version.launch_template_data.user_data
+        # Keep the template's IMDS settings (e.g. http_tokens: required) instead of resetting them on every deploy
+        metadata_options = launch_template_single_version.launch_template_data.metadata_options.to_h
+                                                         .slice(:http_tokens, :http_put_response_hop_limit, :http_endpoint)
+                                                         .merge(instance_metadata_tags: 'enabled')
 
         lt_request_params = {
           launch_template_id: launch_template_id,
@@ -172,9 +176,7 @@ module Capistrano
               enabled: true
             },
             security_group_ids: security_groups,
-            metadata_options: {
-              instance_metadata_tags: 'enabled'
-            },
+            metadata_options: metadata_options,
             ebs_optimized: false,
             user_data: user_data
           }
